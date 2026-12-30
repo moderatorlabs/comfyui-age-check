@@ -1,0 +1,18 @@
+[project]
+name = "moderatorlabs-age-check"
+version = "1.0.0"
+description = "Age check for generated images: holds back an image or video clip in which someone looks underage, under 18 or the age you set. Finds minors with the Moderator Labs content moderation API (free for 2,000 images a month)."
+license = { file = "LICENSE" }
+requires-python = ">=3.9"
+dependencies = ["requests"]
+classifiers = ["Operating System :: OS Independent"]
+
+[project.urls]
+Repository = "https://github.com/moderatorlabs/comfyui-age-check"
+Documentation = "https://moderatorlabs.com/docs"
+"Bug Tracker" = "https://github.com/moderatorlabs/comfyui-age-check/issues"
+
+[tool.comfy]
+PublisherId = "moderatorlabs"
+DisplayName = "Age Check (Moderator Labs)"
+Icon = "https://raw.githubusercontent.com/moderatorlabs/comfyui-age-check/main/icon.png"
