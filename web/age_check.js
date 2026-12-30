@@ -49,9 +49,10 @@ app.registerExtension({
     const onExecuted = nodeType.prototype.onExecuted;
     nodeType.prototype.onExecuted = function (output) {
       onExecuted?.apply(this, arguments);
-      if (output?.text?.[0]) write(this, output.text[0]);
+      const lines = output?.text ?? []; // several when the images came as a list: a held one is shown first
+      if (lines.length) write(this, lines.find((l) => !l.startsWith("Passed")) ?? lines[0]);
       try {
-        if (output?.nothing_passed?.[0]) clearAfter(this);
+        if (output?.nothing_passed?.length && output.nothing_passed.every(Boolean)) clearAfter(this);
       } catch (e) {
         console.warn("Age Check: could not clear the earlier pictures", e);
       }
