@@ -116,11 +116,16 @@ class AgeCheckTest(unittest.TestCase):
         images = torch.full((count, *size, channels), 0.5)
         result = node.AgeCheck().check(
             images, min_age, held or node.LEAVE_OUT, node.VIDEO if video else node.IMAGES, every)
-        self.assertEqual(result["ui"]["age_check"], [json.loads(result["result"][3])])
-        self.assertEqual(result["ui"]["nothing_passed"], [isinstance(result["result"][0], ExecutionBlocker)])
-        self.text = result["ui"]["text"][0]
-        result = result["result"]
-        return images, *result[:3], json.loads(result[3])
+        ui, result = result["ui"], result["result"]
+        report = ui["age_check"][0]
+        self.assertEqual(ui["nothing_passed"], [isinstance(result[0], ExecutionBlocker)])
+        self.text = ui["text"][0]
+        if stops:                                             # nothing goes on, not even the answer
+            self.assertTrue(all(isinstance(r, ExecutionBlocker) for r in result))
+        else:
+            self.assertEqual(report, json.loads(result[3]))
+            self.assertEqual(report["underage"], result[1])
+        return images, result[0], report["underage"], result[2], report
 
     def test_adult_passes_untouched(self):
         answers.append(ok(36))
@@ -224,6 +229,9 @@ class AgeCheckTest(unittest.TestCase):
             ("no verdict", [(200, {"faces": []})], 1),
             ("verdict is text", [(200, {"underage": "false", "faces": []})], 1),
             ("redirect", [(302, b"")], 1),
+            ("a face is under the line, the photo is not", [(200, {**ok(15)[1], "underage": False})], 1),
+            ("answer for another line", [ok(20, line=21)], 1),
+            ("faces that are not faces", [(200, {**ok(36)[1], "faces": ["junk", None]})], 1),
         ):
             with self.subTest(name):
                 answers[:] = replies
@@ -233,6 +241,28 @@ class AgeCheckTest(unittest.TestCase):
                 self.assertEqual(len(seen), calls)
                 self.assertRegex(str(raised.exception), r"not checked.*\[\w+\]$")
                 self.assertNotIn("test-key", str(raised.exception))
+
+    def test_settings_from_another_node_cannot_skip_the_check(self):
+        for every in (0, -1):
+            with self.subTest(every), self.assertRaisesRegex(node.NotChecked, r"\[bad_setting\]$"):
+                self.run_node(count=48, video=True, every=every)
+        self.assertEqual(seen, [])
+
+    def test_only_a_batch_of_color_images_is_taken(self):
+        for images in (torch.zeros(8, 8, 3), torch.zeros(1, 3, 8, 8), torch.zeros(1, 8, 8, 3, dtype=torch.uint8)):
+            with self.subTest(images.shape), self.assertRaisesRegex(node.NotChecked, r"\[bad_image\]$"):
+                node.AgeCheck().check(images, 18, node.LEAVE_OUT, node.IMAGES, 24)
+        self.assertEqual(seen, [])
+
+    def test_a_password_in_netrc_is_never_sent(self):
+        netrc = os.path.join(tempfile.mkdtemp(), "netrc")
+        with open(netrc, "w") as f:
+            f.write("default login someone password private\n")
+        os.chmod(netrc, 0o600)
+        answers.append(ok(36))
+        with mock.patch.dict(os.environ, NETRC=netrc):
+            self.run_node()
+        self.assertEqual(seen[0]["headers"]["Authorization"], "Bearer test-key")
 
     def test_no_connection(self):
         with mock.patch.object(node, "API", "http://127.0.0.1:9/v1/check"):
@@ -260,6 +290,15 @@ class AgeCheckTest(unittest.TestCase):
         answers.append(ok(36))
         self.run_node()
         self.assertEqual(seen[0]["headers"]["Authorization"], "Bearer file-key")
+        with open(node.key_file(), "w", encoding="utf-16") as f:                  # as PowerShell can save it
+            f.write("file-key\r\n")
+        answers.append(ok(36))
+        self.run_node()
+        self.assertEqual(seen[1]["headers"]["Authorization"], "Bearer file-key")
+        with open(node.key_file(), "wb") as f:
+            f.write(b"\x89PNG\xff\x00")
+        with self.assertRaisesRegex(node.NotChecked, r"\[invalid_key\]$"):
+            self.run_node()
 
     def test_large_image_is_shrunk(self):
         answers.append(ok(36))
