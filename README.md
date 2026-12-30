@@ -4,7 +4,7 @@ A node that holds back an image or a video clip in which someone looks under 18,
 
 ![Three photos go into the Age Check node, and Save Image gets two: the one with someone who looks under 18 is left out](node.png)
 
-The node sends each checked image to the [Moderator Labs API](https://moderatorlabs.com) and needs a key: 2,000 images a month are free, no card. The [guide on our site](https://moderatorlabs.com/comfyui) adds RunPod, prices and common questions.
+It works by facial age estimation: the [Moderator Labs API](https://moderatorlabs.com) finds every face, gives each an apparent age, and the node holds the image when one is under your line. Each checked image is sent to that API, and the node needs a key: 2,000 images a month are free, no card. The [guide on our site](https://moderatorlabs.com/comfyui) adds RunPod, prices and common questions.
 
 ## Install
 
@@ -84,7 +84,7 @@ Holding an image is not an error. ComfyUI reports one only when an image could n
 
 - It is built for realistic faces, not anime or drawings.
 - An image without a visible face passes, with `faces` at 0. Use that output if you want to hold those too.
-- An apparent age is how old a face looks, not proof of age.
+- It is age estimation, not age verification: an apparent age is how old a face looks, not proof of age.
 
 ## Your images
 
