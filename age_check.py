@@ -18,7 +18,7 @@ import comfy.model_management
 import folder_paths
 from comfy_execution.graph import ExecutionBlocker
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 API = "https://api.moderatorlabs.com/v1/check"
 GET_KEY = "https://moderatorlabs.com/login?utm_source=comfyui"
 KEY_VARIABLE = "MODERATOR_LABS_KEY"
@@ -86,6 +86,13 @@ class AgeCheck:
 
     def check(self, images, min_age, if_underage, batch_is, check_every, node_id=None):
         key = read_key()
+        # ComfyUI holds typed values to their limits, but not a value that comes from another node.
+        if check_every < 1:
+            raise NotChecked(f"check_every is {check_every} and must be 1 or more. Nothing was checked, so the run was "
+                             "stopped. [bad_setting]")
+        if images.ndim != 4 or images.shape[-1] not in (3, 4) or not images.is_floating_point():
+            raise NotChecked(f"Age Check needs a batch of color images, and got {tuple(images.shape)} in {images.dtype}. "
+                             "Nothing was checked, so the run was stopped. [bad_image]")
         total = images.shape[0]
         video = batch_is == VIDEO
         chosen = list(range(0, total, check_every)) if video else list(range(total))
@@ -115,16 +122,20 @@ class AgeCheck:
             where = {"held": held}
         report = {"underage": bool(held), "min_age": min_age, "images": total, **where, "checked": checked}
         if stopped:
-            images = ExecutionBlocker(None)
+            # On every output: when ComfyUI reuses this result in a later run, nothing is cancelled again.
+            blocked = ExecutionBlocker(None)
+            outputs = (blocked, blocked, blocked, blocked)
             # What the Cancel button does. ComfyUI notices it before the next node, so the answer below is still kept.
             comfy.model_management.interrupt_current_processing()
-        elif held:
-            images = black_out(images, held) if if_underage == BLACK_OUT else leave_out(images, held)
+        else:
+            if held:
+                images = black_out(images, held) if if_underage == BLACK_OUT else leave_out(images, held)
+            outputs = (images, bool(held), faces, json.dumps(report))
         # "ui" goes to the page and to the run's history, where a server finds the answer without another node.
         # "nothing_passed" tells web/age_check.js to clear the pictures that the next nodes still show from an earlier run.
         return {"ui": {"text": [summary], "age_check": [report],
-                       "nothing_passed": [isinstance(images, ExecutionBlocker)]},
-                "result": (images, bool(held), faces, json.dumps(report))}
+                       "nothing_passed": [isinstance(outputs[0], ExecutionBlocker)]},
+                "result": outputs}
 
 
 def summarise(video, total, held, faces, min_age):
@@ -160,21 +171,34 @@ def to_jpeg(image):
     return out.getvalue()
 
 
+def is_verdict(answer, min_age):
+    """True for a complete answer that agrees with itself. Anything else counts as no answer."""
+    faces = answer.get("faces")
+    return (isinstance(answer.get("underage"), bool) and isinstance(faces, list)
+            and all(isinstance(f, dict) and isinstance(f.get("underage"), bool) for f in faces)
+            and answer["underage"] == any(f["underage"] for f in faces)
+            and answer.get("min_age") == min_age)
+
+
 def ask(jpeg, min_age, key):
     """The API's answer for one image. Raises NotChecked when there is none."""
+    def sign(request):
+        # As "auth" and not as a header, which requests replaces with a password from the user's .netrc file.
+        request.headers["Authorization"] = f"Bearer {key}"
+        return request
+
     for wait in (*RETRY_AFTER, None):
         comfy.model_management.throw_exception_if_processing_interrupted()
         try:
             response = session.post(
                 API, params={"min_age": min_age}, data=jpeg, timeout=(10, 30), allow_redirects=False,
-                headers={"Authorization": f"Bearer {key}", "Content-Type": "image/jpeg",
-                         "User-Agent": f"comfyui-age-check/{VERSION}"})
+                auth=sign, headers={"Content-Type": "image/jpeg", "User-Agent": f"comfyui-age-check/{VERSION}"})
         except requests.RequestException as e:
             code, problem = "no_connection", f"api.moderatorlabs.com could not be reached ({type(e).__name__})."
         else:
             answer = read_json(response)
             if response.status_code == 200:
-                if isinstance(answer.get("underage"), bool) and isinstance(answer.get("faces"), list):
+                if is_verdict(answer, min_age):
                     return {k: answer.get(k) for k in ("id", "underage", "faces", "model")}
                 raise NotChecked("The API's answer could not be read. The image was not checked, so the run was "
                                  "stopped. [bad_answer]")
@@ -218,8 +242,11 @@ def read_key():
     key = os.environ.get(KEY_VARIABLE, "").strip()
     if not key:
         try:
-            with open(key_file(), encoding="utf-8-sig") as f:
-                key = f.read().strip()
+            with open(key_file(), "rb") as f:
+                saved = f.read()
+            # Windows PowerShell can save text as UTF-16.
+            utf16 = saved.startswith((b"\xff\xfe", b"\xfe\xff"))
+            key = saved.decode("utf-16" if utf16 else "utf-8-sig", errors="replace").strip()
         except FileNotFoundError:
             pass
     if not key:

@@ -1,6 +1,6 @@
 # Age Check for ComfyUI: under-18 detection for generated images and video
 
-A node that holds back an image or a video clip in which someone looks under 18, or under the age you set. It is made for ComfyUI running behind a website, an app or a bot: the image is checked after it is generated and before it is saved. Run it beside your NSFW filter, which looks for nudity and not for age.
+A node that holds back an image or a video clip in which someone looks under 18, or under the age you set. It is made for ComfyUI running behind a website, an app or a bot: the image is checked after it is generated and before it is saved. It looks at age only, so run it beside your NSFW filter.
 
 ![Three photos go into the Age Check node, and Save Image gets two: the one with someone who looks under 18 is left out](node.png)
 
@@ -36,7 +36,7 @@ Place **Age Check** right after **VAE Decode** and connect its `images` output t
 | `min_age` | Anyone who looks younger is held. From 13 to 25, 18 by default. |
 | `if_underage` | `leave it out`: the held image goes no further, so it is not saved, and the others go on. `black out`: a black image takes its place, which keeps the number of images the same. `stop the run`: nothing after the node runs, as if you had pressed Cancel. |
 | `batch_is` | `separate images`: each image is checked and held on its own. `video frames`: the batch is one clip, held whole. |
-| `check_every` | For video frames: check one frame out of this many. With your frame rate here, that is one a second. |
+| `check_every` | For video frames: check one frame out of this many. With your frame rate here, that is one a second. The frames in between are not checked. |
 
 | Output | What it holds |
 | --- | --- |
@@ -72,13 +72,13 @@ saved = [image["filename"] for out in outputs
 
 if checks and saved:
     print("show", saved)
-elif checks:
+elif any(check["underage"] for check in checks):
     print("held: someone looks under the line")
 else:
-    print("not checked: ComfyUI reported an error")
+    print("nothing to show: ComfyUI reported an error")
 ```
 
-Holding an image is not an error. ComfyUI reports one only when an image could not be checked: `exception_type` is `moderatorlabs.NotChecked`, and the message ends with a code, such as `[invalid_key]`. An image that could not be checked is never let through, whatever `if_underage` says. When the API is busy or out of reach, the node first tries again for about 15 seconds.
+Holding an image is not an error. ComfyUI reports one only when an image could not be checked: `exception_type` is `moderatorlabs.NotChecked`, and the message ends with a code, such as `[invalid_key]`. An image that could not be checked is never let through, whatever `if_underage` says. When the API is busy or out of reach, the node first tries again four times, with 15 seconds of waiting in all.
 
 ## What it does not do
 
