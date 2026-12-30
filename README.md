@@ -1,14 +1,14 @@
-# Age Check for ComfyUI
+# Age Check for ComfyUI: under-18 detection for generated images and video
 
-A node that holds back an image or a video clip in which someone looks under 18, or under the age you set. It is made for ComfyUI running behind a website, an app or a bot: the image is checked after it is generated and before it is saved.
+A node that holds back an image or a video clip in which someone looks under 18, or under the age you set. It is made for ComfyUI running behind a website, an app or a bot: the image is checked after it is generated and before it is saved. Run it beside your NSFW filter, which looks for nudity and not for age.
 
 ![Three photos go into the Age Check node, and Save Image gets two: the one with someone who looks under 18 is left out](node.png)
 
-The node sends each checked image to the [Moderator Labs API](https://moderatorlabs.com) and needs a key: 2,000 images a month are free, no card.
+The node sends each checked image to the [Moderator Labs API](https://moderatorlabs.com) and needs a key: 2,000 images a month are free, no card. The [guide on our site](https://moderatorlabs.com/comfyui) adds RunPod, prices and common questions.
 
 ## Install
 
-In ComfyUI Manager, search for **Age Check (Moderator Labs)**. Or:
+In ComfyUI Manager, search for **age check** and pick the node by Moderator Labs. It is also in the [Comfy Registry](https://registry.comfy.org/nodes/moderatorlabs-age-check):
 
 ```bash
 comfy node install moderatorlabs-age-check
