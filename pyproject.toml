@@ -1,7 +1,7 @@
 [project]
 name = "moderatorlabs-age-check"
-version = "1.0.1"
-description = "Age detection for AI-generated images and video: an image in which someone looks underage, under 18 or the age you set, is held back before it is saved. This safety checker uses facial age estimation to detect minors: each face gets an apparent age. It is not age verification by ID. It looks at age only, so run it beside your NSFW filter. Made for ComfyUI behind a site, an app or a bot that needs content moderation and child safety checks. Uses the Moderator Labs image moderation API: 2,000 images a month are free, no card."
+version = "1.1.0"
+description = "Age detection for AI-generated images and video, in two nodes. Age Check: an image in which someone looks underage, under 18 or the age you set, is held back before it is saved. Age Estimation: the apparent age of each face, the youngest and the oldest, with face detection and a bounding box for each face. This safety checker uses facial age estimation to detect minors. It is not age verification by ID. It looks at age only, so run it beside your NSFW filter. Made for ComfyUI behind a site, an app or a bot that needs content moderation and child safety checks. Uses the Moderator Labs image moderation API: 2,000 images a month are free, no card."
 license = { file = "LICENSE" }
 requires-python = ">=3.9"
 dependencies = ["requests"]
@@ -14,5 +14,5 @@ Documentation = "https://moderatorlabs.com/comfyui"
 
 [tool.comfy]
 PublisherId = "moderatorlabs"
-DisplayName = "Age Check: Under-18 Detection by Moderator Labs"
+DisplayName = "Age Check & Age Estimation: Under-18 Detection by Moderator Labs"
 Icon = "https://raw.githubusercontent.com/moderatorlabs/comfyui-age-check/main/icon.png"
