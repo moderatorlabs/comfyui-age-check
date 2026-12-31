@@ -34,7 +34,8 @@
     }
    ],
    "properties": {
-    "Node name for S&R": "LoadImage"
+    "Node name for S&R": "LoadImage",
+    "cnr_id": "comfy-core"
    },
    "widgets_values": [
     "example.png",
@@ -87,7 +88,8 @@
     }
    ],
    "properties": {
-    "Node name for S&R": "ModeratorLabsAgeCheck"
+    "Node name for S&R": "ModeratorLabsAgeCheck",
+    "cnr_id": "moderatorlabs-age-check"
    },
    "widgets_values": [
     18,
@@ -119,7 +121,8 @@
    ],
    "outputs": [],
    "properties": {
-    "Node name for S&R": "SaveImage"
+    "Node name for S&R": "SaveImage",
+    "cnr_id": "comfy-core"
    },
    "widgets_values": [
     "age_check"

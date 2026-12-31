@@ -44,7 +44,8 @@
     }
    ],
    "properties": {
-    "Node name for S&R": "CheckpointLoaderSimple"
+    "Node name for S&R": "CheckpointLoaderSimple",
+    "cnr_id": "comfy-core"
    },
    "widgets_values": [
     "v1-5-pruned-emaonly-fp16.safetensors"
@@ -75,7 +76,8 @@
     }
    ],
    "properties": {
-    "Node name for S&R": "EmptyLatentImage"
+    "Node name for S&R": "EmptyLatentImage",
+    "cnr_id": "comfy-core"
    },
    "widgets_values": [
     512,
@@ -114,7 +116,8 @@
     }
    ],
    "properties": {
-    "Node name for S&R": "CLIPTextEncode"
+    "Node name for S&R": "CLIPTextEncode",
+    "cnr_id": "comfy-core"
    },
    "widgets_values": [
     "portrait photo of a 40 year old carpenter in a workshop"
@@ -151,7 +154,8 @@
     }
    ],
    "properties": {
-    "Node name for S&R": "CLIPTextEncode"
+    "Node name for S&R": "CLIPTextEncode",
+    "cnr_id": "comfy-core"
    },
    "widgets_values": [
     "text, watermark"
@@ -203,7 +207,8 @@
     }
    ],
    "properties": {
-    "Node name for S&R": "KSampler"
+    "Node name for S&R": "KSampler",
+    "cnr_id": "comfy-core"
    },
    "widgets_values": [
     1,
@@ -251,7 +256,8 @@
     }
    ],
    "properties": {
-    "Node name for S&R": "VAEDecode"
+    "Node name for S&R": "VAEDecode",
+    "cnr_id": "comfy-core"
    },
    "widgets_values": []
   },
@@ -301,7 +307,8 @@
     }
    ],
    "properties": {
-    "Node name for S&R": "ModeratorLabsAgeCheck"
+    "Node name for S&R": "ModeratorLabsAgeCheck",
+    "cnr_id": "moderatorlabs-age-check"
    },
    "widgets_values": [
     18,
@@ -333,7 +340,8 @@
    ],
    "outputs": [],
    "properties": {
-    "Node name for S&R": "SaveImage"
+    "Node name for S&R": "SaveImage",
+    "cnr_id": "comfy-core"
    },
    "widgets_values": [
     "age_check"
