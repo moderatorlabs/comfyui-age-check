@@ -1,9 +1,9 @@
-// Writes the result of the last run on the node: "Held 1 of 4: someone looks under 18". When no image went on, it also
-// clears the nodes after it, which would otherwise keep showing the picture of an earlier run.
+// Writes the result of the last run on both nodes: "Held 1 of 4: someone looks under 18", "3 faces: 38, 4, 34". When Age
+// Check lets no image go on, it also clears the nodes after it, which would otherwise keep showing an earlier picture.
 import { app } from "/scripts/app.js";
 import { api } from "/scripts/api.js";
 
-const TYPE = "ModeratorLabsAgeCheck";
+const TYPES = ["ModeratorLabsAgeCheck", "ModeratorLabsAgeEstimation"];
 
 function write(node, text) {
   let line = node.widgets?.find((w) => w.name === "result");
@@ -40,17 +40,17 @@ app.registerExtension({
   setup() {
     api.addEventListener("execution_start", () => {
       for (const node of app.graph.nodes) {
-        if (node.type === TYPE && node.widgets?.some((w) => w.name === "result")) write(node, "");
+        if (TYPES.includes(node.type) && node.widgets?.some((w) => w.name === "result")) write(node, "");
       }
     });
   },
   beforeRegisterNodeDef(nodeType, nodeData) {
-    if (nodeData.name !== TYPE) return;
+    if (!TYPES.includes(nodeData.name)) return;
     const onExecuted = nodeType.prototype.onExecuted;
     nodeType.prototype.onExecuted = function (output) {
       onExecuted?.apply(this, arguments);
       const lines = output?.text ?? []; // several when the images came as a list: a held one is shown first
-      if (lines.length) write(this, lines.find((l) => !l.startsWith("Passed")) ?? lines[0]);
+      if (lines.length) write(this, lines.find((l) => /^(Held|Run stopped)/.test(l)) ?? lines[0]);
       try {
         if (output?.nothing_passed?.length && output.nothing_passed.every(Boolean)) clearAfter(this);
       } catch (e) {
